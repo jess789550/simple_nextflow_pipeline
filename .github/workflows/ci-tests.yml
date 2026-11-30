@@ -35,15 +35,25 @@ jobs:
           git clone --branch modules \
             https://github.com/nf-core/test-datasets.git
 
+      - name: Cache VEP resources
+        id: vep-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            VEP-cache
+            VEP_plugins
+          key: vep-116-${{ runner.os }}
+
       - name: Get VEP plugins
+        if: steps.vep-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir VEP_plugins
           git clone --depth 1 --branch release/116 \
             https://github.com/Ensembl/VEP_plugins.git VEP_plugins
 
       - name: Get VEP cache
+        if: steps.vep-cache.outputs.cache-hit != 'true'
         run: |
-          mkdir VEP-cache
+          mkdir -p VEP-cache
           curl -fL \
             https://ftp.ensembl.org/pub/release-116/variation/indexed_vep_cache/homo_sapiens_vep_116_GRCh38.tar.gz \
             -o VEP-cache/homo_sapiens_vep_116_GRCh38.tar.gz
