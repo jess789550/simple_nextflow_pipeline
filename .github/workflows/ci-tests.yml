@@ -29,6 +29,26 @@ jobs:
         run: |
           wget -qO- https://get.nf-test.com | bash
           sudo mv nf-test /usr/local/bin/
+      
+      - name: Download test files
+        run: |
+          git clone --branch modules \
+            https://github.com/nf-core/test-datasets.git
+
+      - name: Get VEP plugins
+        run: |
+          mkdir VEP_plugins
+          git clone --depth 1 --branch release/116 \
+            https://github.com/Ensembl/VEP_plugins.git VEP_plugins
+
+      - name: Get VEP cache
+        run: |
+          mkdir VEP-cache
+          curl -fL \
+            https://ftp.ensembl.org/pub/release-116/variation/indexed_vep_cache/homo_sapiens_vep_116_GRCh38.tar.gz \
+            -o VEP-cache/homo_sapiens_vep_116_GRCh38.tar.gz
+          tar -xzf VEP-cache/homo_sapiens_vep_116_GRCh38.tar.gz \
+            -C VEP-cache
 
       - name: Run Tests (Shard ${{ matrix.shard }}/${{ strategy.job-total }})
         run: nf-test test --ci --shard ${{ matrix.shard }}/${{ strategy.job-total }} --changed-since HEAD^

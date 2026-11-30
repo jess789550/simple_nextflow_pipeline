@@ -45,7 +45,7 @@ cp /data/dev/jess/test-datasets/data/genomics/homo_sapiens/illumina/fastq/test_1
 cp /data/dev/jess/test-datasets/data/genomics/homo_sapiens/illumina/fastq/test_2.fastq.gz /data/dev/jess/test-datasets/data/genomics/homo_sapiens/illumina/fastq/test_S1_L001_R2_001.fastq.gz
 
 # https://www.nf-test.com/docs/getting-started/
-nf-test test
+nf-test test --profile local
 
 🚀 nf-test 0.9.5
 https://www.nf-test.com

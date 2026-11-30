@@ -231,5 +231,6 @@ work
 .nextflow.log*
 .nextflow
 
-# Nf-test logs
+# Nf-test logs and local params
 .nf-test*
+local.config

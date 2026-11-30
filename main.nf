@@ -17,22 +17,15 @@ workflow {
             def meta = [ id: row.Sample_ID, name: row.Sample_Name, project: row.Sample_Project ]
             [ meta.name, meta ]
         }
-
-    ch_meta.view { v -> "META: ${v}" }
     
     // Parse the FASTQ files and create a channel of reads
     ch_reads = channel.fromFilePairs("${params.fastq_dir}/*_R{1,2}_001.fastq.gz", checkIfExists: true)
         .map { name, reads -> [ name.replaceFirst(/_S\d+_L\d{3}$/, ''), reads ] }
-
-    ch_reads.view { "FASTQ: ${it}" }
     
     // Join the metadata and reads channels to create a channel of input tuples  
     ch_input = ch_meta
         .join(ch_reads)
         .map { _key, meta, reads -> [ meta, reads ] }
-    
-    // Print the input channel for debugging
-    ch_input.view { v -> "INPUT: ${v}" }
     
     // Define the reference genome
     def fasta = file(params.reference_genome, checkIfExists: true)

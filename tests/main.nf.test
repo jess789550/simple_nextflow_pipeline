@@ -4,10 +4,9 @@ nextflow_pipeline {
     script "main.nf"
 
     test("Should run without failures") {
-
         when {
             params {
-                samplesheet = "/data/dev/jess/simple_nextflow_pipeline/tests/samplesheet.csv"
+                samplesheet = "${projectDir}/tests/samplesheet.csv"
             }
         }
 
