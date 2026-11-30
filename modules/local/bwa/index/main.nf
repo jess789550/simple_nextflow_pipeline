@@ -1,8 +1,8 @@
 process BWA_INDEX {
     tag "${fasta.baseName}"
     container 'quay.io/biocontainers/bwa-mem2:2.2.1--h9a82719_1'
-    cpus 2
-    memory '32 GB'
+    cpus 8
+    memory '64 GB'
 
     input:
     path fasta

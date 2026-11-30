@@ -17,10 +17,14 @@ workflow {
             def meta = [ id: row.Sample_ID, name: row.Sample_Name, project: row.Sample_Project ]
             [ meta.name, meta ]
         }
+
+    ch_meta.view { v -> "META: ${v}" }
     
     // Parse the FASTQ files and create a channel of reads
-    ch_reads = channel.fromFilePairs("${params.fastq_dir}/*_{1,2}*.fastq.gz")
+    ch_reads = channel.fromFilePairs("${params.fastq_dir}/*_R{1,2}_001.fastq.gz", checkIfExists: true)
         .map { name, reads -> [ name.replaceFirst(/_S\d+_L\d{3}$/, ''), reads ] }
+
+    ch_reads.view { "FASTQ: ${it}" }
     
     // Join the metadata and reads channels to create a channel of input tuples  
     ch_input = ch_meta
@@ -33,11 +37,44 @@ workflow {
     // Define the reference genome
     def fasta = file(params.reference_genome, checkIfExists: true)
 
-    // Index the reference genome using BWA_INDEX
-    BWA_INDEX(fasta)
+    // Required BWA-MEM2 index files
+    def bwa_index_files = [
+        file("${fasta}.amb"),
+        file("${fasta}.ann"),
+        file("${fasta}.pac"),
+        file("${fasta}.bwt.2bit.64"),
+        file("${fasta}.0123")
+    ]
+
+    // Check whether all index files exist
+    def index_exists = bwa_index_files.every { it.exists() }
+
+    // Create the index channel
+    def ch_bwa_index
+
+    if (index_exists) {
+        log.info "BWA-MEM2 index found. Skipping indexing."
+
+        ch_bwa_index = channel.value(
+            tuple(
+                fasta,
+                file("${fasta}.amb"),
+                file("${fasta}.ann"),
+                file("${fasta}.pac"),
+                file("${fasta}.bwt.2bit.64"),
+                file("${fasta}.0123")
+            )
+        )
+
+    } else {
+        log.info "BWA-MEM2 index missing. Building index."
+
+        BWA_INDEX(fasta)
+        ch_bwa_index = BWA_INDEX.out
+    }
     
     // Align reads using BWA-MEM
-    BWA_MEM(ch_input, BWA_INDEX.out)
+    BWA_MEM(ch_input, ch_bwa_index)
     
     // Sort the BAM files using SAMTOOLS_SORT
     SAMTOOLS_SORT(BWA_MEM.out.bam)
