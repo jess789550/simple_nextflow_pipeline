@@ -10,6 +10,8 @@ include { VEP } from './modules/local/vep/main.nf'
 
 // Define the workflow
 workflow {
+    main: 
+
     // Parse the samplesheet and create a channel of metadata
     ch_meta = channel.fromPath(params.samplesheet)
         .splitCsv(header: true)
@@ -80,4 +82,41 @@ workflow {
 
     // Annotate variants using VEP
     VEP(GATK_HAPLOTYPECALLER.out.vcf, params.vep_cache_dir, params.vep_plugins_dir, SAMTOOLS_INDEX.out.sorted_bai)
+
+    publish:
+    bams = BWA_MEM.out.bam
+    sorted_bams = SAMTOOLS_SORT.out.sorted_bam
+    vcfs = GATK_HAPLOTYPECALLER.out.vcf
+    annotated_vcfs = VEP.out.annotated_vcf
 } 
+
+output {
+    bams {
+        path { meta, bam -> "bams/${meta.name}" }
+        index {
+            path 'bams.csv'
+            header false
+        }
+    }
+    sorted_bams {
+        path { meta, sorted_bam -> "sorted_bams/${meta.name}" }
+        index {
+            path 'sorted_bams.csv'
+            header false
+        }
+    }
+    vcfs {
+        path { meta, vcf -> "vcfs/${meta.name}" }
+        index {
+            path 'vcfs.csv'
+            header false
+        }
+    }
+    annotated_vcfs {
+        path { meta, annotated_vcf -> "annotated_vcfs/${meta.name}" }
+        index {
+            path 'annotated_vcfs.csv'
+            header false
+        }
+    }    
+}
