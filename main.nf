@@ -81,7 +81,7 @@ workflow {
     GATK_HAPLOTYPECALLER(SAMTOOLS_SORT.out.sorted_bam, SAMTOOLS_INDEX.out.sorted_bai, params.reference_genome)
 
     // Annotate variants using VEP
-    VEP(GATK_HAPLOTYPECALLER.out.vcf, params.vep_cache_dir, params.vep_plugins_dir, SAMTOOLS_INDEX.out.sorted_bai)
+    VEP(GATK_HAPLOTYPECALLER.out.vcf, SAMTOOLS_INDEX.out.sorted_bai)
 
     publish:
     bams = BWA_MEM.out.bam
