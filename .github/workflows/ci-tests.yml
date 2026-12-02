@@ -4,45 +4,6 @@ name: CI Tests
 on: [push, pull_request]
 
 jobs:
-  prepare:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Restore VEP cache
-        id: vep-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            VEP-cache
-            VEP_plugins
-          key: vep-116-GRCh38-${{ runner.os }}
-
-      - name: Download VEP resources
-        if: steps.vep-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p VEP-cache
-
-          git clone --depth 1 --branch release/116 \
-            https://github.com/Ensembl/VEP_plugins.git VEP_plugins
-
-          curl -fL --retry 3 --retry-delay 5 \
-            https://ftp.ensembl.org/pub/release-116/variation/indexed_vep_cache/homo_sapiens_vep_116_GRCh38.tar.gz \
-            -o VEP-cache/vep.tar.gz
-
-          tar -xzf VEP-cache/vep.tar.gz \
-            -C VEP-cache
-
-          rm VEP-cache/vep.tar.gz
-
-      - name: Upload VEP resources
-        uses: actions/upload-artifact@v4
-        with:
-          name: vep-resources
-          path: |
-            VEP-cache/
-            VEP_plugins/
-          retention-days: 1
-          if-no-files-found: error
-
   test:
     needs: prepare
     runs-on: ubuntu-latest
@@ -78,12 +39,6 @@ jobs:
         run: |
           git clone --branch modules \
             https://github.com/nf-core/test-datasets.git
-
-      - name: Download VEP resources
-        uses: actions/download-artifact@v4
-        with:
-          name: vep-resources
-          path: .
 
       - name: Run Tests (Shard ${{ matrix.shard }}/${{ strategy.job-total }})
         run: |
