@@ -28,7 +28,7 @@ Succeeded   : 15
 ```
 
 ## Run Tests
-Get test data from /data/dev/jess/test-datasets/data/genomics/homo_sapiens/genome/ (modules branch)
+Get test data from https://github.com/nf-core/test-datasets (modules branch)
 ```
 # Index FASTA /data/dev/jess/test-datasets/data/genomics/homo_sapiens/genome/genome.fasta
 docker run --rm \
