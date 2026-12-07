@@ -13,7 +13,7 @@ process VEP {
 
     script:
     """
-    /opt/vep/src/ensembl-vep/vep \\
+    /ensembl-vep/vep \\
         --input_file ${vcf} \\
         --output_file ${meta.name}.annotated.txt \\
         --cache \\

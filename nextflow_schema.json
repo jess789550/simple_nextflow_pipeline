@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Variant-calling pipeline",
+  "type": "object",
+  "properties": {
+    "samplesheet": {
+      "type": "string",
+      "format": "file-path",
+      "description": "CSV sample sheet"
+    },
+    "reference_genome": {
+      "type": "string",
+      "format": "file-path",
+      "description": "Reference FASTA"
+    },
+    "ref_dict": {
+      "type": "string",
+      "format": "file-path",
+      "description": "Reference sequence dictionary"
+    },
+    "ref_fasta_index": {
+      "type": "string",
+      "format": "file-path",
+      "description": "Reference FASTA index"
+    },
+    "fastq_dir": {
+      "type": "string",
+      "format": "directory-path",
+      "description": "Directory containing FASTQ files"
+    }
+  },
+  "required": [
+    "samplesheet",
+    "reference_genome",
+    "ref_dict",
+    "ref_fasta_index"
+  ]
+}

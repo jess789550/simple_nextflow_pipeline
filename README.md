@@ -7,12 +7,8 @@ AI was used to help build this pipeline: https://cloud.seqera.io/, DeepAI, ChatG
 Get data from https://github.com/hartwigmedical/testdata and put it in a sub-folder called "data" after cloning this repo.
 
 ```
-# To avoid permissions issues with VEP, export your user and group ID
-export UID_HOST=$(id -u)
-export GID_HOST=$(id -g)
-
 # Run the pipeline
-nextflow run main.nf --samplesheet samplesheet.csv
+nextflow run main.nf -profile local
 
  N E X T F L O W   ~  version 26.10.7
 
@@ -86,10 +82,11 @@ Test Process VEP
 SUCCESS: Executed 7 tests in 43.318s
 ```
 
-## Upload to DNAnexus as applet
+## Upload to DNAnexus as applet and run
 ```
-# https://documentation.dnanexus.com/developer/apps/intro-to-building-apps
-dx-app-wizard
-dx build
-dx run <applet_id> --samplesheet samplesheet.csv
+# https://documentation.dnanexus.com/user/running-apps-and-workflows/running-nextflow-pipelines
+dx build --nextflow . --destination Jess-training-resources:/nextflow/simple_nextflow_pipeline
+
+# Run pipeline
+dx run --priority normal simple_nextflow_pipeline -inextflow_pipeline_params="-profile dnanexus" 
 ```
