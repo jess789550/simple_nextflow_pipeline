@@ -88,5 +88,5 @@ SUCCESS: Executed 7 tests in 43.318s
 dx build --nextflow . --destination Jess-training-resources:/nextflow/simple_nextflow_pipeline
 
 # Run pipeline
-dx run --priority normal simple_nextflow_pipeline -inextflow_pipeline_params="-profile dnanexus" 
+dx run --priority normal nextflow/simple_nextflow_pipeline -inextflow_pipeline_params="-profile dnanexus" 
 ```
