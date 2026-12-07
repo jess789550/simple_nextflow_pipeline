@@ -230,6 +230,8 @@ data
 work
 .nextflow.log*
 .nextflow
+results
 
-# Nf-test logs
+# Nf-test logs and local params
 .nf-test*
+local.config

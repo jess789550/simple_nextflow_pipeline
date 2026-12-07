@@ -8,6 +8,8 @@ process GATK_HAPLOTYPECALLER {
     tuple val(meta), path(bam)
     tuple val(meta_again), path(bai)
     path reference_genome
+    path reference_dict
+    path reference_fasta_index
 
     output:
     tuple val(meta), path("${meta.name}.vcf.gz"), emit: vcf
@@ -15,7 +17,7 @@ process GATK_HAPLOTYPECALLER {
     script:
     """
     gatk HaplotypeCaller \\
-        -R ${params.reference_genome} \\
+        -R "${reference_genome}" \\
         -I ${bam} \\
         -O ${meta.name}.vcf.gz
     """

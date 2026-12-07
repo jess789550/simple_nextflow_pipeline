@@ -10,6 +10,8 @@ include { VEP } from './modules/local/vep/main.nf'
 
 // Define the workflow
 workflow {
+    main: 
+
     // Parse the samplesheet and create a channel of metadata
     ch_meta = channel.fromPath(params.samplesheet)
         .splitCsv(header: true)
@@ -19,7 +21,7 @@ workflow {
         }
     
     // Parse the FASTQ files and create a channel of reads
-    ch_reads = channel.fromFilePairs("${params.fastq_dir}/*_{1,2}*.fastq.gz")
+    ch_reads = channel.fromFilePairs("${params.fastq_dir}/*_R{1,2}_001.fastq.gz", checkIfExists: true)
         .map { name, reads -> [ name.replaceFirst(/_S\d+_L\d{3}$/, ''), reads ] }
     
     // Join the metadata and reads channels to create a channel of input tuples  
@@ -27,17 +29,51 @@ workflow {
         .join(ch_reads)
         .map { _key, meta, reads -> [ meta, reads ] }
     
-    // Print the input channel for debugging
-    ch_input.view { v -> "INPUT: ${v}" }
-    
-    // Define the reference genome
+    // Define the reference genome and its associated index files
     def fasta = file(params.reference_genome, checkIfExists: true)
+    def dict = file(params.ref_dict, checkIfExists: true)
+    def fai = file(params.ref_fasta_index, checkIfExists: true)
 
-    // Index the reference genome using BWA_INDEX
-    BWA_INDEX(fasta)
+    // Required BWA-MEM2 index files
+    def bwa_index_files = [
+        params.ref_fasta_amb,
+        params.ref_fasta_ann,
+        params.ref_fasta_bwt,
+        params.ref_fasta_pac,
+        params.ref_fasta_0123
+    ]
+
+    // Check whether all index files have been supplied
+    def index_exists = bwa_index_files.every {
+        it != null && it.toString().trim() != ''
+    }
+
+    // Create the index channel
+    def ch_bwa_index
+
+    if (index_exists) {
+        log.info "BWA-MEM2 index found. Skipping indexing."
+
+        ch_bwa_index = channel.value(
+            tuple(
+                fasta,
+                file(params.ref_fasta_amb),
+                file(params.ref_fasta_ann),
+                file(params.ref_fasta_pac),
+                file(params.ref_fasta_bwt),
+                file(params.ref_fasta_0123)
+            )
+        )
+
+    } else {
+        log.info "BWA-MEM2 index missing. Building index."
+
+        BWA_INDEX(fasta)
+        ch_bwa_index = BWA_INDEX.out
+    }
     
     // Align reads using BWA-MEM
-    BWA_MEM(ch_input, BWA_INDEX.out)
+    BWA_MEM(ch_input, ch_bwa_index)
     
     // Sort the BAM files using SAMTOOLS_SORT
     SAMTOOLS_SORT(BWA_MEM.out.bam)
@@ -46,8 +82,45 @@ workflow {
     SAMTOOLS_INDEX(SAMTOOLS_SORT.out.sorted_bam)
 
     // Call variants using GATK_HAPLOTYPECALLER
-    GATK_HAPLOTYPECALLER(SAMTOOLS_SORT.out.sorted_bam, SAMTOOLS_INDEX.out.sorted_bai, params.reference_genome)
+    GATK_HAPLOTYPECALLER(SAMTOOLS_SORT.out.sorted_bam, SAMTOOLS_INDEX.out.sorted_bai, fasta, dict, fai)
 
     // Annotate variants using VEP
-    VEP(GATK_HAPLOTYPECALLER.out.vcf, params.vep_cache_dir, params.vep_plugins_dir, SAMTOOLS_INDEX.out.sorted_bai)
+    VEP(GATK_HAPLOTYPECALLER.out.vcf, SAMTOOLS_INDEX.out.sorted_bai)
+
+    publish:
+    bams = BWA_MEM.out.bam
+    sorted_bams = SAMTOOLS_SORT.out.sorted_bam
+    vcfs = GATK_HAPLOTYPECALLER.out.vcf
+    annotated_vcfs = VEP.out.annotated_vcf
 } 
+
+output {
+    bams {
+        path { meta, bam -> "bams/${meta.name}" }
+        index {
+            path 'bams.csv'
+            header false
+        }
+    }
+    sorted_bams {
+        path { meta, sorted_bam -> "sorted_bams/${meta.name}" }
+        index {
+            path 'sorted_bams.csv'
+            header false
+        }
+    }
+    vcfs {
+        path { meta, vcf -> "vcfs/${meta.name}" }
+        index {
+            path 'vcfs.csv'
+            header false
+        }
+    }
+    annotated_vcfs {
+        path { meta, annotated_vcf -> "annotated_vcfs/${meta.name}" }
+        index {
+            path 'annotated_vcfs.csv'
+            header false
+        }
+    }    
+}
